@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.zkxproject.project_display.mapper.InviteCodeMapper">
+
+    <resultMap id="inviteCodeMap"
+               type="com.zkxproject.project_display.entity.InviteCode">
+
+        <id column="id" property="id"/>
+
+        <result column="code_hash" property="codeHash"/>
+        <result column="remark" property="remark"/>
+        <result column="access_duration_minutes"
+                property="accessDurationMinutes"/>
+        <result column="redeem_expire_at" property="redeemExpireAt"/>
+        <result column="status" property="status"/>
+        <result column="used_at" property="usedAt"/>
+        <result column="session_id" property="sessionId"/>
+    </resultMap>
+
+    <!-- 根据邀请码摘要查询，状态与期限由Service先做检查。 -->
+    <select id="getInviteCode" resultMap="inviteCodeMap">
+        SELECT id,
+        code_hash,
+        remark,
+        access_duration_minutes,
+        redeem_expire_at,
+        status,
+        used_at,
+        session_id
+        FROM invite_code
+        WHERE code_hash = #{codeHash}
+    </select>
+
+    <!-- 创建待兑换邀请码，并将自增ID回填到实体。 -->
+    <insert id="insertInviteCode"
+            useGeneratedKeys="true"
+            keyProperty="id">
+
+        INSERT INTO invite_code (
+        code_hash,
+        remark,
+        access_duration_minutes,
+        redeem_expire_at,
+        status
+        ) VALUES (
+        #{codeHash},
+        #{remark},
+        #{accessDurationMinutes},
+        #{redeemExpireAt},
+        1
+        )
+    </insert>
+
+    <!-- 原子消费：只有待兑换且尚未过期的记录才能更新。 -->
+    <update id="updateInviteCode">
+        UPDATE invite_code
+        SET status = 2,
+        used_at = #{usedAt},
+        session_id = #{sessionId}
+        WHERE id = #{id}
+        AND status = 1
+        AND redeem_expire_at > CURRENT_TIMESTAMP(3)
+    </update>
+
+    <!-- 仅删除未兑换的记录，已兑换记录保留用于追溯。 -->
+    <delete id="deleteInviteCode">
+        DELETE FROM invite_code
+        WHERE code_hash = #{codeHash}
+        AND status = 1
+    </delete>
+
+</mapper>

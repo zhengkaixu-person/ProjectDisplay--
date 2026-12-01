@@ -1,0 +1,151 @@
+@baseUrl = http://localhost:8081
+@adminUsername = admin
+@adminPassword = abc123456
+@page = 1
+@pageSize = 5
+
+# 使用 IDEA HTTP Client，按顺序执行各请求。
+# 登录后自动保存 token，并生成本轮专用项目名称。
+# 新增接口目前只返回成功文字，因此通过第 3 个请求查询并保存新项目 ID。
+# 修改和删除使用查询得到的 projectTestId，仅操作本轮创建的测试项目。
+
+### 1. 管理员登录
+POST {{baseUrl}}/api/dev/loginAdmin
+Content-Type: application/json
+
+{
+  "username": "{{adminUsername}}",
+  "password": "{{adminPassword}}"
+}
+
+> {%
+    client.global.clear("projectToken");
+    client.global.clear("projectTestId");
+    client.global.clear("projectTestName");
+    client.test("管理员登录成功", function () {
+        client.assert(response.status === 200, "登录 HTTP 状态码应为 200");
+        client.assert(response.body.code === 200, "登录业务状态码应为 200");
+        client.assert(response.body.data && response.body.data.token, "登录应返回 token");
+        client.assert(response.body.data.role === "ADMIN", "登录用户应为管理员");
+        client.global.set("projectToken", response.body.data.token);
+        client.global.set("projectTestName", "Project-http-" + Date.now());
+    });
+%}
+
+### 2. 添加项目（tech 和 projectStar 均为 JSON 数组）
+POST {{baseUrl}}/project/add
+Authorization: Bearer {{projectToken}}
+Content-Type: application/json
+
+{
+  "name": "{{projectTestName}}",
+  "introduce": "用于验证项目新增、修改、分页查询和删除接口。",
+  "type": 1,
+  "displayForm": 1,
+  "projectYear": 2026,
+  "projectDate": "2026.11—2026.12",
+  "myRole": "独立开发",
+  "tech": ["Vue 3", "Java", "Spring Boot", "MySQL", "Redis"],
+  "projectBackground": "搭建个人项目档案，集中展示项目历史与实现细节。",
+  "myJobPart": "负责前端页面、后端接口和数据库设计。",
+  "projectStar": ["PC与移动端响应式展示", "JWT与Redis会话鉴权", "代码标记与注解联动"],
+  "urlPc": "https://example.com/project/pc",
+  "urlMobile": "https://example.com/project/mobile",
+  "showColor": "#345CFF",
+  "headerPageImages": "/uploads/demo-project.webp"
+}
+
+> {%
+    client.test("新增项目成功", function () {
+        client.assert(response.status === 200 && response.body.code === 200, "新增项目应成功");
+    });
+%}
+
+### 3. 按名称分页查询，并自动保存本轮新增项目的 ID
+GET {{baseUrl}}/project/getList?page=1&pageSize=5&projectName={{projectTestName}}
+Authorization: Bearer {{projectToken}}
+
+> {%
+    client.global.clear("projectTestId");
+    client.test("找到本轮新增项目", function () {
+        client.assert(response.status === 200 && response.body.code === 200, "查询应成功");
+        const data = response.body.data;
+        client.assert(data && Array.isArray(data.list), "返回数据应包含 list 数组");
+        const matches = data.list.filter(function (project) {
+            return project.name === client.global.get("projectTestName");
+        });
+        client.assert(matches.length === 1, "应精确匹配一个测试项目，请先成功执行新增请求");
+        client.assert(matches[0].id != null, "查询结果应包含项目 ID");
+        client.assert(Array.isArray(matches[0].tech), "技术栈应反序列化为数组");
+        client.assert(Array.isArray(matches[0].projectStar), "项目亮点应反序列化为数组");
+        client.global.set("projectTestId", String(matches[0].id));
+    });
+%}
+
+### 4. 修改项目（完整表单更新，projectId 不要改成 id）
+POST {{baseUrl}}/project/edit
+Authorization: Bearer {{projectToken}}
+Content-Type: application/json
+
+{
+  "projectId": {{projectTestId}},
+  "name": "{{projectTestName}}",
+  "introduce": "项目接口联调：已更新项目介绍、技术栈和亮点。",
+  "type": 2,
+  "displayForm": 3,
+  "projectYear": 2026,
+  "projectDate": "2026.11—2026.12",
+  "myRole": "全栈开发",
+  "tech": ["Vue 3", "TypeScript", "Spring Boot", "Redis"],
+  "projectBackground": "验证项目编辑后的字段保存与JSON数组转换。",
+  "myJobPart": "负责移动端适配、接口开发和会话管理。",
+  "projectStar": ["移动端设备预览", "Redis会话有效性检查"],
+  "urlPc": "https://example.com/project/pc",
+  "urlMobile": "https://example.com/project/mobile-v2",
+  "showColor": "#92B49B",
+  "headerPageImages": "/uploads/demo-project-v2.webp"
+}
+
+> {%
+    client.test("修改项目成功", function () {
+        client.assert(response.status === 200 && response.body.code === 200, "修改项目应成功");
+    });
+%}
+
+### 5. 分页查询全部项目（不传 projectName，不做名称筛选）
+GET {{baseUrl}}/project/getList?page={{page}}&pageSize={{pageSize}}
+Authorization: Bearer {{projectToken}}
+
+> {%
+    client.test("分页查询成功", function () {
+        client.assert(response.status === 200 && response.body.code === 200, "查询应成功");
+        const data = response.body.data;
+        client.assert(data && typeof data.total === "number", "返回数据应包含 total");
+        client.assert(Array.isArray(data.list), "返回数据应包含 list 数组");
+        client.assert(data.list.length <= Number(request.variables.get("pageSize")), "当前页条数不应超过 pageSize");
+    });
+%}
+
+### 6. 删除本轮测试项目（执行前需已完成第 3 步查询）
+DELETE {{baseUrl}}/project/delete?projectId={{projectTestId}}
+Authorization: Bearer {{projectToken}}
+
+> {%
+    client.test("删除项目成功", function () {
+        client.assert(response.status === 200 && response.body.code === 200, "删除请求应成功");
+        client.assert(response.body.data === true, "应实际删除一条项目记录");
+        client.global.clear("projectTestId");
+    });
+%}
+
+### 7. 确认本轮测试项目已删除
+GET {{baseUrl}}/project/getList?page=1&pageSize=5&projectName={{projectTestName}}
+Authorization: Bearer {{projectToken}}
+
+> {%
+    client.test("测试项目已不存在", function () {
+        client.assert(response.status === 200 && response.body.code === 200, "查询应成功");
+        client.assert(response.body.data.total === 0, "测试项目的查询总数应为 0");
+        client.assert(response.body.data.list.length === 0, "测试项目列表应为空");
+    });
+%}

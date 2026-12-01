@@ -1,0 +1,29 @@
+app:
+  jwt:
+    secret-base64: ${jwt_secret}
+
+spring:
+  datasource:
+    url: jdbc:mysql://localhost:3306/project_display?characterEncoding=UTF-8&serverTimezone=UTC
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
+
+  data:
+   redis:
+     host: localhost
+     port: 6379
+     database: 0
+     connect-timeout: 3s
+     timeout: 3s
+
+mybatis:
+  mapper-locations: classpath:mapper/**/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
+server:
+  port: 8081

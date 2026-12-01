@@ -1,0 +1,8 @@
+
+// 通过powerShell生成JWT签名秘钥
+
+$jwtBytes = New-Object byte[] 32
+$jwtRng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+$jwtRng.GetBytes($jwtBytes)
+[Convert]::ToBase64String($jwtBytes)
+$jwtRng.Dispose()

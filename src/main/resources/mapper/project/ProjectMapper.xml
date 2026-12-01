@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.zkxproject.project_display.mapper.project.ProjectMapper">
+    <resultMap id="projectMap" type="com.zkxproject.project_display.entity.Project">
+    <id column="id" property="id"/>
+        <result column="name" property="name" />
+        <result column="introduce" property="introduce" />
+        <result column="type" property="type" />
+        <result column="display_form" property="displayForm" />
+        <result column="project_year" property="projectYear"/>
+        <result column="project_date" property="projectDate"/>
+        <result column="my_role" property="myRole"/>
+        <result
+                column="tech"
+                property="tech"
+                typeHandler="com.zkxproject.project_display.typehandler.StringListTypeHandler"/>
+        <result column="project_background" property="projectBackground"/>
+        <result column="my_job_part" property="myJobPart" />
+        <result
+                column="project_star"
+                property="projectStar"
+                typeHandler="com.zkxproject.project_display.typehandler.StringListTypeHandler"/>
+        <result column="url_pc" property="urlPc" />
+        <result column="url_mobile" property="urlMobile" />
+        <result column="show_color" property="showColor" />
+        <result column="header_page_images" property="headerPageImages" />
+    </resultMap>
+    <sql id="projectSearchCondition">
+        <where>
+            <if test="name != null and name != ''">
+                `name` LIKE CONCAT ('%' , #{name},'%')
+            </if>
+        </where>
+    </sql>
+<!--    分页查询-->
+    <select id="selectPageByName" resultMap="projectMap">
+        SELECT * FROM `project`
+        <include refid="projectSearchCondition" />
+        ORDER BY `id` DESC
+        LIMIT #{pageSize} OFFSET #{offset}
+    </select>
+
+<!--    查询符合条件的总数-->
+    <select id="countByName" resultType="long">
+        SELECT COUNT(*)
+        FROM `project`
+        <include refid="projectSearchCondition" />
+    </select>
+<!--    插入project数据-->
+    <insert id="insertProject">
+        INSERT INTO `project`
+        SET
+        `name` = #{name},
+        `introduce` = #{introduce},
+        `type` = #{type},
+        `display_form` = #{displayForm},
+        `project_year` = #{projectYear},
+        `project_date` = #{projectDate},
+        `my_role` = #{myRole},
+        `tech` = #{tech,jdbcType=VARCHAR,typeHandler=com.zkxproject.project_display.typehandler.StringListTypeHandler},
+        `project_background` = #{projectBackground},
+        `my_job_part` = #{myJobPart},
+        `project_star` = #{projectStar,jdbcType=VARCHAR,typeHandler=com.zkxproject.project_display.typehandler.StringListTypeHandler},
+        `url_pc` = #{urlPc},
+        `url_mobile` = #{urlMobile},
+        `show_color` = #{showColor},
+        `header_page_images` = #{headerPageImages}
+    </insert>
+
+<!--    根据id删除-->
+    <delete id="deleteById">
+        DELETE FROM `project`
+        WHERE id = #{id}
+    </delete>
+
+<!--    根据id更新project-->
+    <update id="updateById">
+        UPDATE `project`
+        SET
+        `name` = #{name},
+        `introduce` = #{introduce},
+        `type` = #{type},
+        `display_form` = #{displayForm},
+        `project_year` = #{projectYear},
+        `project_date` = #{projectDate},
+        `my_role` = #{myRole},
+        `tech` = #{tech,jdbcType=VARCHAR,typeHandler=com.zkxproject.project_display.typehandler.StringListTypeHandler},
+        `project_background` = #{projectBackground},
+        `my_job_part` = #{myJobPart},
+        `project_star` = #{projectStar,jdbcType=VARCHAR,typeHandler=com.zkxproject.project_display.typehandler.StringListTypeHandler},
+        `url_pc` = #{urlPc},
+        `url_mobile` = #{urlMobile},
+        `show_color` = #{showColor},
+        `header_page_images` = #{headerPageImages}
+        WHERE id = #{projectId}
+    </update>
+</mapper>
+

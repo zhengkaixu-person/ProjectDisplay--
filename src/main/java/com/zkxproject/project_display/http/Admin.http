@@ -1,0 +1,30 @@
+@baseUrl = http://localhost:8081
+
+### 管理员登录
+POST http://localhost:8081/api/dev/loginAdmin
+Content-Type: application/json
+
+{
+  "username": "admin",
+  "password": "abc123456"
+}
+
+
+### 1. 管理员创建邀请码
+POST {{baseUrl}}/invite/createInviteCode
+Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJwcm9qZWN0X2Rpc3BsYXkiLCJhdWQiOlsicHJvamVjdF9kaXNwbGF5X3dlYiJdLCJzdWIiOiIxIiwic2lkIjoiYjA4ZjU4NTgtNDhkOS00NDI0LWE0MjAtNDRlYWFiOGNiMThlIiwicm9sZSI6IkFETUlOIiwiaWF0IjoxNzk1Njc5NTMyLCJleHAiOjE3OTU2ODY3MzJ9.flV8s2JKzirNhkfIC1AtKx9yMp4uOfWOL118TpeL8aw
+Content-Type: application/json
+
+{
+  "duration": 10,
+  "remark": "邀请码登录测试",
+  "days": 1
+}
+### 2. 访客兑换邀请码登录
+POST {{baseUrl}}/invite/loginInviteCode
+Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJwcm9qZWN0X2Rpc3BsYXkiLCJhdWQiOlsicHJvamVjdF9kaXNwbGF5X3dlYiJdLCJzdWIiOiIxIiwic2lkIjoiYjA4ZjU4NTgtNDhkOS00NDI0LWE0MjAtNDRlYWFiOGNiMThlIiwicm9sZSI6IkFETUlOIiwiaWF0IjoxNzk1Njc5NTMyLCJleHAiOjE3OTU2ODY3MzJ9.flV8s2JKzirNhkfIC1AtKx9yMp4uOfWOL118TpeL8aw
+Content-Type: application/json
+
+{
+  "inviteCode": "057c1f32-a473-4d7a-87fb-0d3f69042e4b"
+}
